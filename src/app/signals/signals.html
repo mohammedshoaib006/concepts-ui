@@ -1,0 +1,277 @@
+<!-- Angular Signals – Complete practical explanation
+Angular Signals are one of the most important features introduced in modern Angular. 
+They provide a simpler and more efficient way to manage reactive state in Angular applications.
+
+1. What are Angular Signals?
+A Signal is a reactive container that holds a value and notifies Angular when that value changes.
+Think of it as a variable that Angular can track. 
+
+Notice the difference:
+Traditional property	/  Signal
+count = 0	/ count = signal(0)
+count++	/ count.update(v => v + 1)
+count	/ count()
+No explicit reactive dependency tracking	/ Angular tracks signal dependencies
+
+Important: A Signal is not a replacement for every Angular feature. It is primarily a way to manage and react to state changes.
+
+2. Why did Angular introduce Signals?
+Let's understand a real-world problem.
+Imagine your Peoplehub application has:
+- 100 employees.
+- An employee count.
+- Active employee count.
+- Inactive employee count.
+- Search functionality.
+- Department filtering.
+With traditional component properties, you need to manage how changes propagate through your component and derived values.
+Signals make this easier because Angular knows which values depend on which other values.
+
+3. Signals vs ngModel – what's the difference?
+This is an important distinction.
+
+First, understand that ngModel and Signals solve different problems.
+- ngModel handles two-way data binding between an input and a component property.
+- Signals manage reactive state and notify consumers when their value changes.
+You can actually use both together.
+Traditional approach using ngModel
+
+ts:
+export class EmployeeComponent {
+  employeeName = '';
+}
+Html:
+<input [(ngModel)]="employeeName">
+<p>{{ employeeName }}</p>
+
+Signals approach:
+TypeScript:
+import { signal } from '@angular/core';
+
+export class EmployeeComponent {
+  employeeName = signal('');
+}
+HTML:
+<input
+  [ngModel]="employeeName()"
+  (ngModelChange)="employeeName.set($event)"
+>
+<p>{{ employeeName() }}</p>
+
+Here:
+1. User enters a name.
+2. ngModelChange emits the new value.
+3. employeeName.set() updates the Signal.
+4. Angular knows that the template depends on this Signal.
+5. The template displays the updated value.
+You can also use the Signal's set() method directly with an event handler instead of ngModel.
+
+4. Three important Signal APIs
+Angular provides three core APIs that you should understand first.
+1. signal()
+Stores a value and lets you update it.
+name = signal('Shoaib');
+
+// Read
+console.log(this.name());
+
+// Replace value
+this.name.set('Mohammed');
+
+// Update based on previous value
+this.name.update(value => value + ' A');
+
+2. computed()
+
+Calculates a value based on other Signals. It is read-only and automatically recalculates when its dependencies change.
+firstName = signal('Mohammed');
+lastName = signal('Shoaib');
+
+fullName = computed(() =>
+  this.firstName() + ' ' + this.lastName()
+);
+
+If either name changes, fullName() updates automatically.
+
+3. effect()
+
+Runs code when the Signals it reads change.
+constructor() {
+  effect(() => {
+    console.log('Name:', this.firstName());
+  });
+}
+
+When firstName changes, the effect runs again.
+Use effects for things like logging, synchronizing with browser APIs, or other imperative side effects. 
+Don't use them just to calculate another Signal's value; use computed() for that.
+
+count = signal(10);
+
+// Normal signal
+count.set(20);
+
+// Derived signal
+doubleCount = computed(() => this.count() * 2);
+
+// Side effect
+constructor() {
+  effect(() => {
+    console.log(this.count());
+  });
+}
+
+5. How do Signals actually work internally?
+This is particularly important for senior Angular interviews.
+
+Imagine you have:
+count = signal(0);
+
+doubleCount = computed(() => this.count() * 2);
+
+
+When Angular executes doubleCount(), it reads count().
+
+Let's understand the sequence:
+
+Step 1: Initially, count is 0.
+
+Step 2: Angular evaluates doubleCount().
+
+Step 3: During evaluation, count() is read. Angular tracks that dependency.
+
+Step 4: You execute:
+this.count.set(5);
+
+Step 5: Angular marks dependent reactive consumers as needing an update. The computed value becomes stale.
+
+Step 6: When doubleCount() is read again, Angular recalculates it and returns 10.
+
+Step 7: Angular updates the affected template when change detection processes the update.
+
+Important technical points:
+- Signals use dependency tracking.
+- computed() is lazy: it recalculates when read after a dependency changes.
+- Computed values are memoized.
+- Angular uses equality checks to determine whether a Signal's value has changed. By default, it uses referential equality (Object.is).
+- Dependencies are dynamic: Angular tracks the Signals actually read during the latest execution.
+
+What happens with OnPush?
+Signals work particularly well with ChangeDetectionStrategy.OnPush.
+
+When an OnPush component's template reads a Signal, Angular tracks that dependency. When that Signal changes,
+Angular marks the component for checking.
+
+This makes Signals useful for building more predictable reactive components without manually calling 
+ChangeDetectorRef.markForCheck() for every Signal update.
+
+8. Can Signals completely replace ngModel?
+No. This is a common interview confusion.
+Feature	ngModel	Signals
+Main purpose	Two-way form binding	Reactive state
+Form input binding	Yes	Can be integrated
+Automatic dependency tracking	Not its primary purpose	Yes
+Derived values	Usually manual or getters	computed()
+Form validation	Angular Forms	Use Angular Forms or custom logic
+State management	Component property	signal()
+Works with RxJS	Yes	Yes, interoperability available
+You can even combine ngModel with Signals:
+
+For larger forms, continue using Reactive Forms. Signals do not replace Angular's form validation and form-control APIs.
+
+9. When should you use Signals vs RxJS?
+This is another important senior-level interview question.
+Scenario	Recommended
+Store selected employee	Signal
+Employee count	computed
+Search input state	Signal
+HTTP API requests	HttpClient + RxJS
+Search with debounce	RxJS
+Multiple async streams	RxJS
+Component UI state	Signal
+Derived dashboard statistics	computed
+WebSocket event streams	RxJS
+Angular also provides toSignal() and toObservable() to integrate Signals and RxJS.
+
+6. Senior Angular interview explanation
+If an interviewer asks:
+
+"Does effect() run whenever any Signal changes?"
+
+You can answer:
+
+"No. Angular Signals use dynamic dependency tracking. When an effect executes, Angular tracks the Signals that are read synchronously inside that effect. When any of those tracked Signals changes, 
+Angular schedules the effect to execute again. Signals that are not read by the effect do not trigger it. Also, dependencies are recalculated on every execution, so conditional branches can change which Signals are tracked."
+
+That's a strong interview answer.
+
+One additional technical point: In modern Angular, effects are scheduled as part of Angular's 
+change-detection process, rather than behaving like ordinary synchronous function calls immediately 
+at every .set(). Don't rely on an effect executing synchronously after a Signal update.
+
+
+-->
+
+
+<p>signals works!</p>
+
+
+<h2>Peoplehub Employee Dashboard</h2>
+
+<div class="dashboard">
+  <div>
+    <h3>Total Employees</h3>
+    <h2>{{ totalEmployees() }}</h2>
+  </div>
+
+  <div>
+    <h3>Active Employees</h3>
+    <h2>{{ activeEmployees() }}</h2>
+  </div>
+
+  <div>
+    <h3>Inactive Employees</h3>
+    <h2>{{ inactiveEmployees() }}</h2>
+  </div>
+</div>
+
+<hr>
+
+<input
+  type="text"
+  placeholder="Search employee..."
+  [value]="searchText()"
+  (input)="onSearch($any($event.target).value)"
+>
+
+<button (click)="addEmployee()">
+  Add Employee
+</button>
+
+<table border="1" cellpadding="10">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Name</th>
+      <th>Department</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    @for (emp of filteredEmployees(); track emp.id) {
+      <tr>
+        <td>{{ emp.id }}</td>
+        <td>{{ emp.name }}</td>
+        <td>{{ emp.department }}</td>
+        <td>{{ emp.active ? 'Active' : 'Inactive' }}</td>
+        <td>
+          <button (click)="toggleStatus(emp.id)">
+            Toggle Status
+          </button>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>
